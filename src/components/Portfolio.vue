@@ -4,30 +4,35 @@
       <h2 class="section-title">作品展示</h2>
       <p class="section-subtitle">精选设计作品</p>
 
-      <div class="gallery">
+      <div v-if="loading" class="loading">加载中...</div>
+
+      <div v-else-if="works.length === 0" class="empty-state">
+        <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+        </svg>
+        <p>暂无作品展示</p>
+      </div>
+
+      <div v-else class="gallery">
         <div
-          v-for="(item, index) in portfolioItems"
-          :key="index"
+          v-for="(work, index) in works"
+          :key="work.id"
           class="gallery-item"
           :class="{ 'visible': visibleItems.has(index) }"
-          :style="{ animationDelay: index * 0.1 + 's' }"
           @mouseenter="handleItemHover(index, $event)"
           @mouseleave="handleItemLeave"
           @mousemove="handleItemMove($event)"
         >
           <div class="item-image">
-            <div class="placeholder-image">
-              <span>{{ item.title.charAt(item.title.length - 1) }}</span>
-              <div class="image-overlay"></div>
-            </div>
+            <img :src="work.image_url || work.imageUrl" :alt="work.title" />
             <div class="item-number">0{{ index + 1 }}</div>
           </div>
           <div class="item-info">
-            <h3>{{ item.title }}</h3>
-            <p>{{ item.description }}</p>
+            <h3>{{ work.title }}</h3>
+            <p>{{ work.description }}</p>
             <div class="item-tags">
               <span
-                v-for="(tag, tagIndex) in item.tags"
+                v-for="(tag, tagIndex) in work.tags"
                 :key="tagIndex"
                 class="tag"
               >{{ tag }}</span>
@@ -42,66 +47,58 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { supabase } from '../config/supabase'
 
 const portfolioRef = ref(null)
 const visibleItems = ref(new Set())
 const glowStyle = ref({ x: '0px', y: '0px', opacity: 0 })
-
-const portfolioItems = ref([
-  {
-    title: 'UI设计项目 1',
-    description: '移动端应用界面设计',
-    tags: ['UI/UX', 'Mobile']
-  },
-  {
-    title: 'UI设计项目 2',
-    description: 'Web端产品界面设计',
-    tags: ['Web Design', 'Dashboard']
-  },
-  {
-    title: 'UI设计项目 3',
-    description: '品牌视觉设计',
-    tags: ['Branding', 'Identity']
-  },
-  {
-    title: 'UI设计项目 4',
-    description: '交互原型设计',
-    tags: ['Prototype', 'Interaction']
-  },
-  {
-    title: 'UI设计项目 5',
-    description: '图标系统设计',
-    tags: ['Icon', 'System']
-  },
-  {
-    title: 'UI设计项目 6',
-    description: '设计规范制定',
-    tags: ['Design System', 'Guide']
-  }
-])
+const works = ref([])
+const loading = ref(true)
 
 onMounted(() => {
+  loadWorks()
   observeItems()
 })
+
+async function loadWorks() {
+  try {
+    const { data, error } = await supabase
+      .from('portfolio_items')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (error) throw error
+    works.value = data || []
+  } catch (err) {
+    console.error('加载作品失败:', err)
+    // 使用示例数据作为后备
+    works.value = []
+  } finally {
+    loading.value = false
+  }
+}
 
 function observeItems() {
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
-        const index = Array.from(portfolioRef.value?.querySelectorAll('.gallery-item') || [])
-          .indexOf(entry.target)
-        if (index !== -1) {
-          setTimeout(() => {
-            visibleItems.value.add(index)
-          }, index * 100)
-        }
+        const items = document.querySelectorAll('.gallery-item')
+        items.forEach((item, index) => {
+          if (item === entry.target) {
+            setTimeout(() => {
+              visibleItems.value.add(index)
+            }, index * 100)
+          }
+        })
       }
     })
   }, { threshold: 0.2 })
 
-  document.querySelectorAll('.gallery-item').forEach(item => {
-    observer.observe(item)
-  })
+  setTimeout(() => {
+    document.querySelectorAll('.gallery-item').forEach(item => {
+      observer.observe(item)
+    })
+  }, 100)
 }
 
 function handleItemHover(index, event) {
@@ -160,6 +157,26 @@ function handleItemMove(event) {
   animation: fadeInUp 0.8s ease-out 0.2s backwards;
 }
 
+.loading {
+  text-align: center;
+  padding: 60px;
+  font-size: 18px;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+  color: rgba(255, 255, 255, 0.3);
+}
+
+.empty-icon {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto 20px;
+  opacity: 0.5;
+}
+
 .gallery {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
@@ -194,34 +211,19 @@ function handleItemMove(event) {
   width: 100%;
   aspect-ratio: 4/3;
   overflow: hidden;
-  background: linear-gradient(135deg, var(--deep-purple), var(--cosmic-blue));
   position: relative;
+  background: linear-gradient(135deg, var(--deep-purple), var(--cosmic-blue));
 }
 
-.placeholder-image {
+.item-image img {
   width: 100%;
   height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 48px;
-  font-weight: 700;
-  color: rgba(255, 255, 255, 0.3);
-  position: relative;
+  object-fit: cover;
+  transition: transform 0.3s ease;
 }
 
-.image-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg,
-    rgba(0, 217, 255, 0.1) 0%,
-    rgba(157, 78, 221, 0.1) 100%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.gallery-item:hover .image-overlay {
-  opacity: 1;
+.gallery-item:hover .item-image img {
+  transform: scale(1.05);
 }
 
 .item-number {

@@ -1,21 +1,17 @@
 <template>
-  <div id="app">
-    <StarBackground />
-    <Hero />
-    <Portfolio />
-    <Footer />
-  </div>
+  <router-view />
 </template>
 
 <script setup>
-import StarBackground from './components/StarBackground.vue'
-import Hero from './components/Hero.vue'
-import Portfolio from './components/Portfolio.vue'
-import Footer from './components/Footer.vue'
 </script>
 
-<style scoped>
+<style>
 #app {
+  position: relative;
+  min-height: 100vh;
+}
+
+.page-wrapper {
   position: relative;
   min-height: 100vh;
 }

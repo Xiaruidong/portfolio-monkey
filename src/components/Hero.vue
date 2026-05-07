@@ -8,7 +8,7 @@
       <p class="description">创造梦幻数字体验</p>
       <div class="social-links">
         <a
-          href="https://www.xiaohongshu.com/user/profile/295385994"
+          href="https://xhslink.com/m/9T016IqZSA"
           target="_blank"
           class="social-link"
         >
